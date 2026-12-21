@@ -1,5 +1,6 @@
 from dataclasses import dataclass, field
-from uuid import UUID
+from datetime import date
+from uuid import UUID, uuid4
 
 from gradual_todo_app.business.task import (
     TaskEntity,
@@ -13,7 +14,7 @@ type TasksStorage = dict[UUID, TaskEntity]
 
 @dataclass
 class EphemeralTasksManager:
-    """Реализация интерфейса менеджера задач. Хранит задачи в памяти"""
+    """Реализация интерфейса менеджера задача. Хранит задачи в памяти"""
 
     _tasks: TasksStorage = field(default_factory=dict)
 
@@ -31,13 +32,21 @@ class EphemeralTasksManager:
 
         Args:
             title (str): описание задачи
-            due_date (date | None, optional): дата дедлайна задачи. По умолчанию None
+            due_date (datetime | None, optional): дата дедлайна задачи. По умолчанию None
             priority (TaskPriority | None, optional): приоритет задачи. По умолчанию None
 
         Returns:
             UUID: ID созданной задачи
         """
-        # FIXME: допишите бизнес-логику
+        due_date = due_date if due_date else date.today()
+        priority = priority if priority else TaskPriority.MEDIUM
+
+        try:
+            task_id = uuid4()
+            self._tasks[task_id] = TaskEntity.create(title, due_date, priority)
+            return task_id
+        except TaskValidationError as e:
+            raise TaskManagerError(e) from e
 
     def get_task(
         self,
@@ -53,7 +62,10 @@ class EphemeralTasksManager:
         Returns:
             TaskEntity: экземпляр задачи
         """
-        # FIXME: допишите бизнес-логику
+        try:
+            return self._tasks[id_]
+        except KeyError:
+            raise TaskNotFoundError
 
     def get_tasks_list(
         self,
@@ -71,7 +83,12 @@ class EphemeralTasksManager:
         Returns:
             list[TaskEntity]: список задач, которые соответствуют фильтрам
         """
-        # FIXME: допишите бизнес-логику
+
+        return [
+            task
+            for task in self._tasks.values()
+            if (due_date is None or task.due_date == due_date) and (priority is None or task.priority == priority)
+        ]
 
     def edit_task(
         self,
@@ -106,7 +123,10 @@ class EphemeralTasksManager:
             UUID: ID измененной задачи
         """
 
-        # FIXME: допишите бизнес-логику
+        try:
+            task_to_edit = self._tasks[id_]
+        except KeyError:
+            raise TaskNotFoundError
 
         try:
             task_to_edit.update(title=title, due_date=due_date, priority=priority, done=done)
@@ -134,4 +154,6 @@ class EphemeralTasksManager:
         except KeyError:
             raise TaskNotFoundError
 
-        # FIXME: допишите бизнес-логику
+        del self._tasks[id_]
+
+        return id_

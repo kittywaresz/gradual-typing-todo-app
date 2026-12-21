@@ -2,6 +2,8 @@ from datetime import date
 from typing import Protocol
 from uuid import UUID
 
+from gradual_todo_app.business.task import TaskEntity, TaskPriority
+
 
 class TaskNotFoundError(ValueError):
     """Возникает, если задачи с указанным ID не существует"""
@@ -12,14 +14,14 @@ class TaskManagerError(ValueError):
 
 
 class TasksManager(Protocol):
-    """Интерфейс менеджера задач."""
+    """Интерфейс менеджера задача"""
 
     def add_task(
         self,
-        title: ???,
-        due_date: ??? = None,
-        priority: ??? = None,
-    ) -> ???:
+        title: str,
+        due_date: date | None = None,
+        priority: TaskPriority | None = None,
+    ) -> UUID:
         """Добавляет новую задачу и возвращает ее ID
 
         Если дата дедлайна не указана явно, нужно создать задачу с дедлайном сегодня
@@ -36,7 +38,10 @@ class TasksManager(Protocol):
         """
         ...
 
-    def get_task(self, id_: ???) -> ???:
+    def get_task(
+        self,
+        id_: UUID,
+    ) -> TaskEntity:
         """Возвращает задачу по ее ID
 
         Если такой задачи не существует, выбрасывает исключение `TaskNotFoundError`
@@ -49,13 +54,18 @@ class TasksManager(Protocol):
         """
         ...
 
+    def get_tasks_list(
+        self,
+        due_date: date | None,
+        priority: TaskPriority | None,
+    ) -> list[TaskEntity]:
+        """Возвращает список задач, которые соответствуют переданным фильтрам
 
-    def get_tasks_list(self, due_date: ???, priority: ???) -> ???:
-        """Возвращает список задач, которые соответсвуют переданным фильтрам
+        Значение None отключает соответствующий фильтр
 
         Args:
-            due_date (date): дата дедлайна
-            priority (TaskPriority): приоритет задачи
+            due_date (date | None): дата дедлайна
+            priority (TaskPriority | None): приоритет задачи
 
         Returns:
             list[TaskEntity]: список задач, которые соответствуют фильтрам
@@ -64,15 +74,16 @@ class TasksManager(Protocol):
 
     def edit_task(
         self,
-        id_: ???,
-        title: ??? = None,
-        due_date: ??? = None,
-        priority: ??? = None,
-        done: ??? = None,
-    ) -> ???:
+        id_: UUID,
+        title: str | None = None,
+        due_date: date | None = None,
+        priority: TaskPriority | None = None,
+        done: bool | None = None,
+    ) -> UUID:
         """Изменяет задачу по ее ID
 
         Если такой задачи не существует, выбрасывает исключение `TaskNotFoundError`
+        Если заголовок или дедлайн не проходят валидацию, выбрасывает `TaskManagerError`
 
         Если аргумент `title` не был передан, описание задачи не должно измениться
 
@@ -94,7 +105,10 @@ class TasksManager(Protocol):
         """
         ...
 
-    def delete_task(self, id_: ???) -> ???:
+    def delete_task(
+        self,
+        id_: UUID,
+    ) -> UUID:
         """Удаляет задачу по ее ID
 
         Если такой задачи не существует, выбрасывает исключение `TaskNotFoundError`

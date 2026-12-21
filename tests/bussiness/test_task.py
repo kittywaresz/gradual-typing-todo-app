@@ -134,6 +134,14 @@ class TestTaskEntity:
 
         assert overdue_task == expected_task
 
+    def test_update_rejects_300_character_title(self, overdue_task: TaskEntity) -> None:
+        with pytest.raises(TaskValidationError, match="The task title must be between 1 and 255 characters long"):
+            overdue_task.update(title="я" * 300)
+
+    def test_update_rejects_due_date_301_days_ahead(self, overdue_task: TaskEntity, today: date) -> None:
+        with pytest.raises(TaskValidationError, match="The due date must be no more than 300 days from today"):
+            overdue_task.update(due_date=today + timedelta(days=301))
+
     def test_update_without_arguments_preserves_fields(self, overdue_task: TaskEntity) -> None:
         original_task = replace(overdue_task)
 
