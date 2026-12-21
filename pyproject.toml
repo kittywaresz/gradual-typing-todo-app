@@ -28,3 +28,10 @@ required-version = "==0.17.7"
 target-version = "py314"
 line-length = 120
 exclude = [".venv"]
+
+[tool.mypy]
+strict = true
+disallow_any_explicit = true
+disallow_any_unimported = true
+disallow_any_decorated = true
+disallow_any_expr = true
